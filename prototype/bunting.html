@@ -2757,7 +2757,7 @@ function vAdmFeedback(){const f=S.fbF||'all',list=FEEDBACK.slice().sort((a,b)=>b
 const TOURS={
   planner:{name:'Planning a party',acct:'tony',steps:[
     ['Find suppliers','Search shows real prices for your date and guest count. Try the Map view and the venue access filters.',()=>{S.search.cat='venue';S.search.shortOnly=false;setView('search')}],
-    ['Compare options','Open a supplier to compare packages, choose between alternatives and see the cancellation policy. Venues and caterers let you book a viewing or tasting first.',()=>{S.search.cat='catering';setView('search');setTimeout(()=>openSup('hovegraze'),50)}],
+    ['Compare options','Open a supplier to compare packages, choose between alternatives and see the cancellation policy. Venues and caterers let you book a viewing or tasting first, and some venues offer accommodation too.',()=>{S.search.cat='venue';setView('search');setTimeout(()=>openSup('downland'),50)}],
     ['Your event','My event shows what\'s coming up, your budget, and who\'s paying what.',()=>setView('workspace')],
     ['A booking','Open a booking to change options, split the cost with co-planners, and see receipts for every payment. If guests drop out before the final-numbers date, the price drops and any overpayment is refunded automatically.',()=>{setView('workspace');setTimeout(()=>{S.bSel=null;S.modal={type:'booking',cat:'catering'};renderModal()},50)}],
     ['Co-planners','Invite someone to plan with you and choose what they can do: book, pay, cancel, move the date or manage guests.',()=>{setView('workspace');setTimeout(()=>{S.modal={type:'perms'};renderModal()},50)}],
