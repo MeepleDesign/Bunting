@@ -9,7 +9,7 @@ work="$here/work"; mkdir -p "$work"
 cp "$here/../../prototype/bunting.html" "$work/fete-prototype.html"
 cp "$here/fixtures/"* "$work/"
 cd "$work"
-tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(t14 t16 t18 t20 t22 tt tv tv2 tc ts tn tp tr2 td ta2 tq tar t21 tvw tvw2 tback)
+tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(t14 t16 t18 t20 t22 tt tv tv2 tc ts tn tp tr2 td ta2 tq tar t21 tvw tvw2 tback tacc)
 fail=0
 for t in "${tests[@]}"; do
   r=$(timeout 400 python3 "$here/$t.py" 2>&1)

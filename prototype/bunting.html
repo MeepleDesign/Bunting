@@ -878,7 +878,8 @@ const CANCEL={flex:'Flexible: full refund up to 14 days before',mod:'Moderate: f
 const raw={
   saltworks:{name:'The Saltworks',cat:'venue',area:'Kemptown',seed:0,rating:4.9,reviews:132,reply:'1 hr',blurb:'Converted warehouse with a sun-trap courtyard, a 12m bar and capacity for 120 standing.',tags:['Courtyard','Late licence'],featured:true,uplift:.2,depositPct:25,finalDays:30,
     packages:[{id:'eve',name:'Evening hire',desc:'Exclusive use from 6pm to midnight.',base:900,perHead:0,min:0,max:120,incl:['Exclusive use 6pm to midnight','Courtyard with festoon lights','Bar staff and glassware','Tables, stools and lounge areas','PA for speeches','Cleaning and bins']},{id:'day',name:'Full day hire',desc:'From noon, so you can decorate and host an afternoon do.',base:1500,perHead:0,min:0,max:120,incl:['Exclusive use noon to midnight','Everything in evening hire','Access for suppliers from 10am']}]},
-  downland:{name:'Downland Barn',cat:'venue',area:'Near Ditchling',seed:1,rating:4.8,reviews:87,reply:'3 hrs',blurb:'Flint barn on the South Downs with a walled garden bar and room for 150.',tags:['Countryside','Parking'],featured:true,uplift:.25,depositPct:30,finalDays:30,base:1600,max:150,incl:['Exclusive use from 4pm','Garden bar and lawn games','Parking for 40 cars','Fire pits and blankets','Tables and chairs','On-site coordinator']},
+  downland:{name:'Downland Barn',cat:'venue',area:'Near Ditchling',seed:1,rating:4.8,reviews:87,reply:'3 hrs',blurb:'Flint barn on the South Downs with a walled garden bar and room for 150.',tags:['Countryside','Parking'],featured:true,uplift:.25,depositPct:30,finalDays:30,base:1600,max:150,incl:['Exclusive use from 4pm','Garden bar and lawn games','Parking for 40 cars','Fire pits and blankets','Tables and chairs','On-site coordinator'],
+    accom:{on:true,rooms:6,price:95,minNights:1}},
   lanesloft:{name:'The Lanes Loft',cat:'venue',area:'The Lanes',seed:2,rating:4.6,reviews:54,reply:'2 hrs',blurb:'Upstairs private room with its own bar, ideal for up to 70 guests.',tags:['City centre'],uplift:.15,depositPct:25,finalDays:21,base:550,max:70,incl:['Private room 7pm to 1am','Own bar with staff','Speakers and mic','Cake table']},
   pierplate:{name:'Pier & Plate',cat:'catering',area:'Brighton & Hove',seed:0,rating:4.9,reviews:211,reply:'45 min',blurb:'Street-food truck serving wood-fired flatbreads, big salads and a proper vegan option.',tags:['Vegan options','Gluten-free'],featured:true,depositPct:25,finalDays:14,cancel:'mod',
     packages:[{id:'classic',name:'Street food classic',desc:'Two flatbreads and a salad per guest, served from the truck.',base:150,perHead:22,min:30,max:150,incl:[{opts:['Two flatbreads per guest','Two manakish per guest']},{opts:['Fattoush salad','Tabbouleh salad']},'Vegan and gluten-free batches','Compostable plates and cutlery','Two chefs for 3 hours']},
@@ -915,6 +916,7 @@ Object.entries(raw).forEach(([id,r])=>{
   SUP[id]={id,name:r.name,cat:r.cat,area:r.area,seed:r.seed,rating:r.rating,reviews:r.reviews,reply:r.reply,blurb:r.blurb,tags:r.tags,featured:!!r.featured,
     depositPct:r.depositPct,finalDays:r.finalDays,auto:r.auto!==false,cancel:r.cancel||'mod',
     packages:r.packages||tiers(r),
+    accom:r.accom||null,
     addons:r.addons||(CAT_ADDONS[r.cat]||[]).map((a,k)=>({id:'a'+k,name:a[0],price:a[1],unit:a[2],on:true})),
     blocks:BLOCKS[id]||[],trust:(()=>{const food=['catering','cake','bar'].includes(r.cat),t=TRUST[id]||{};return{ins:t.ins===null?null:Object.assign({status:'checked',cover:'£2m',exp:'2027-06-30'},t.ins||{}),hyg:food?Object.assign({status:'checked',rating:5,date:'2026-04-20'},t.hyg||{}):null,dbs:r.cat==='entertainment'?{status:'checked',type:'Enhanced',date:'2026-02-10'}:null}})(),cancels:0,reviewList:(REV_SEED[id]||REV_GENERIC.map((r,k)=>Object.assign({id:id+'g'+k,date:['2026-09-20','2026-08-15','2026-07-04'][k]},r))).map(r=>Object.assign({},r)),rules:r.rules||{off:{mt:0,fri:0,sat:Math.round(u/2),sun:0},peak:{mt:0,fri:Math.round(u/2),sat:u,sun:0}}};
 });
@@ -969,12 +971,17 @@ const DAYK=['sun','mt','mt','mt','mt','fri','sat'];
 const DAYL={mt:'Monday–Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
 const dayRule=(s,iso)=>{const d=new Date(iso+'T12:00:00'),m=d.getMonth(),season=(m>=4&&m<=8)?'peak':'off',k=DAYK[d.getDay()];return{season,k,pct:s.rules[season][k]}};
 function pkgOf(s,pid){return s.packages.find(p=>p.id===pid)||s.packages[0]}
+function accomSet(s){return Object.assign({on:false,rooms:0,price:0,minNights:1},s.accom||{})}
+function accomAmt(s,sel){const as=accomSet(s);if(!as.on||!sel||!sel.rooms)return{amt:0};
+  const rooms=Math.max(0,Math.min(as.rooms,Math.round(sel.rooms)||0)),nights=Math.max(as.minNights,Math.round(sel.nights)||as.minNights);
+  return rooms?{rooms,nights,price:as.price,amt:rooms*nights*as.price}:{amt:0}}
 function quote(id,guests,date,sel,ctx){
   const s=SUP[id];sel=sel||{};const p=pt(pkgOf(s,sel.pkg),s);const pp=pkgPrice(p,guests,sel);const g=pp.billed;if(ctx===undefined)ctx=defCtx();const xc=extraCharges(s,ctx);
   const pkgSub=pp.sub;const r=dayRule(s,date);const adj=pkgSub*r.pct/100;
   const ads=(sel.addons||[]).map(aid=>s.addons.find(a=>a.id===aid)).filter(Boolean).map(a=>({a,amt:a.unit==='guest'?a.price*g:a.price}));
-  const addSum=ads.reduce((x,y)=>x+y.amt,0);const over=guests>p.max,ext=over&&p.ext&&p.ext.on&&guests<=p.ext.upto?p.ext:null;const total=pkgSub+adj+addSum+(ext?ext.fee:0)+xc.sum;
-  return{s,id,p,raw:guests,billedFor:g,pkgSub,rule:r,adj,ads,addSum,ext,total,deposit:total*s.depositPct/100,needsQuote:over&&!ext,belowMin:p.ptype==='guest'&&guests<p.min,pp,xc};
+  const addSum=ads.reduce((x,y)=>x+y.amt,0);const over=guests>p.max,ext=over&&p.ext&&p.ext.on&&guests<=p.ext.upto?p.ext:null;
+  const acc=accomAmt(s,sel.accom);const total=pkgSub+adj+addSum+(ext?ext.fee:0)+xc.sum+acc.amt;
+  return{s,id,p,raw:guests,billedFor:g,pkgSub,rule:r,adj,ads,addSum,ext,total,deposit:total*s.depositPct/100,needsQuote:over&&!ext,belowMin:p.ptype==='guest'&&guests<p.min,pp,xc,acc};
 }
 function fromQuote(id,guests,date){const s=SUP[id];let best=null;s.packages.forEach(p=>{const q=quote(id,guests,date,{pkg:p.id});if(!q.needsQuote&&(!best||q.total<best.total))best=q});return best||quote(id,guests,date,{pkg:s.packages[0].id})}
 const confirmedOf=ev=>ev.guests.filter(g=>g.status==='yes').reduce((n,g)=>n+1+(g.plus?1:0),0);
@@ -1016,6 +1023,7 @@ function breakdown(q){
   ${q.ads.map(x=>`<div class="line"><span>${esc(x.a.name)}${x.a.unit==='guest'?` <span class="sub">(${q.billedFor} × ${fmt2(x.a.price)})</span>`:''}</span><span>${fmt2(x.amt)}</span></div>`).join('')}
   ${q.xc.lines.map(([l,a])=>`<div class="line"><span>${l}</span><span>${fmt2(a)}</span></div>`).join('')}
   ${!q.xc.applied&&q.xc.maybe.length?`<div class="line sub"><span>Extra charges may apply once you add your event's times and venue</span><span></span></div>`:''}
+  ${q.acc&&q.acc.amt?`<div class="line"><span>Accommodation <span class="sub">(${q.acc.rooms} room${q.acc.rooms===1?'':'s'} × ${q.acc.nights} night${q.acc.nights===1?'':'s'})</span></span><span>${fmt2(q.acc.amt)}</span></div>`:''}
   <div class="line total"><span>Total</span><span>${fmt2(q.total)}</span></div>`;
 }
 
@@ -1543,6 +1551,7 @@ function mSup(id){
         ${choicePicker(q.p,S.sel.choices,'data-pick')?`<div class="stack" style="gap:8px"><div><h3>Make your choices</h3><p class="sub" style="margin-top:2px">For ${esc(q.p.name)}. Some items come in alternatives. Pick the one you want.</p></div>${choicePicker(q.p,S.sel.choices,'data-pick')}</div>`:''}
         ${pkgControls(s,q)}
         ${s.addons.filter(a=>a.on).length?`<div class="stack" style="gap:6px"><h3>Add extras</h3><div>${s.addons.filter(a=>a.on).map(a=>`<div class="addon"><label><input type="checkbox" data-addon="${a.id}" ${S.sel.addons.includes(a.id)?'checked':''}> ${esc(a.name)}</label><span class="num muted">${fmt2(a.price)} ${UNIT[a.unit]}</span></div>`).join('')}</div></div>`:''}
+        ${accomSet(s).on?`<div class="stack" style="gap:4px"><h3>Accommodation</h3><p class="sub" style="margin-top:2px">${esc(s.name)} also has ${accomSet(s).rooms} room${accomSet(s).rooms===1?'':'s'} on site at ${fmt2(accomSet(s).price)} a night. Add rooms once you've booked.</p></div>`:''}
         ${chargesInfo(s)}
         ${viewingSection(s)}
         ${checkedSection(s)}
@@ -1583,6 +1592,7 @@ function mBooking(cat){
     </div>
     ${q.p.perHead?`<div class="live"><b>${I.people} Billing for ${q.billedFor} guests</b><span class="small">${confirmed()} confirmed${q.belowMin?`, under the ${q.p.min}-guest minimum`:''}. The price follows RSVPs until ${dfmt(due)}, then numbers lock and the balance is due.</span></div>`:''}
     <div class="stack ccard ${cc('bk-price')}"><h3 ${cch('bk-price')}>Price breakdown</h3><div class="calc num">${breakdown(q)}</div></div>
+    ${accomSet(s).on?accomCard(l,s):''}
     <div class="stack"><h3>Payments</h3><div class="timeline">
       <div class="tl done"><span class="dot"></span><div><b>Deposit (${s.depositPct}%)</b><div class="sub">Paid ${dfmt(l.booking.booked||TODAY)} via Stripe</div></div><span class="num">${fmt(dep)}</span></div>
       ${guestPaid?`<div class="tl done"><span class="dot"></span><div><b>Guest food contributions</b><div class="sub">${S.guests.filter(g=>g.status==='yes'&&g.paid).length} payments, ${guestPaid/S.guestShare.amount} people × ${fmt(S.guestShare.amount)}</div></div><span class="num">${fmt(guestPaid)}</span></div>`:''}
@@ -1599,6 +1609,16 @@ function mBooking(cat){
     <div class="stack chg ccard ${cc('bk-chg')}" style="gap:8px"><h3 ${cch('bk-chg')}>Change or cancel</h3>${policyHTML(s,S.event.date)}<span class="sub">${POLNAME[s.cancel]} policy. If ${esc(s.name)} cancels, you get everything back.</span><div class="row"><button class="btn sm" data-editevent>Move the date</button><button class="btn sm ghost" data-cancelbk="${cat}" style="color:var(--bad)">Cancel this booking</button></div></div>
     <div class="row">${full||hostLeft(S.event,l)<0.5?'':`<button class="btn primary" data-pay="${s.id}">Pay ${splitInfo(S.event,l)?'your share':'balance'} · ${fmt(hostLeft(S.event,l))}</button>`}<button class="btn" data-msg="${s.id}">Message ${esc(s.name)}</button><button class="btn ghost" data-find="${cat}" data-budget="${l.budget}">Compare alternatives</button></div>
   </div></div>`;
+}
+function accomCard(l,s){
+  const as=accomSet(s),sel=l.booking.accom||{rooms:0,nights:as.minNights},amt=accomAmt(s,sel).amt;
+  return `<div class="stack ccard ${cc('bk-accom')}" style="gap:8px"><h3 ${cch('bk-accom')}>Accommodation</h3>
+    <p class="sub" style="margin-top:2px">${esc(s.name)} has ${as.rooms} room${as.rooms===1?'':'s'} on site at ${fmt2(as.price)} a night${as.minNights>1?`, minimum ${as.minNights} nights`:''}.</p>
+    <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="field"><label class="label" for="ac-rooms">Rooms</label><input id="ac-rooms" type="number" min="0" max="${as.rooms}" data-accomrooms="${l.cat}" value="${sel.rooms||0}"></div>
+      <div class="field"><label class="label" for="ac-nights">Nights</label><input id="ac-nights" type="number" min="${as.minNights}" data-accomnights="${l.cat}" value="${sel.nights||as.minNights}"></div>
+      <div class="field"><span class="label">Added to your balance</span><b class="num" style="font-size:17px">${fmt2(amt)}</b></div>
+    </div></div>`;
 }
 function supBookings(){
   const id=S.supplierAs,list=[];
@@ -1865,6 +1885,7 @@ ${pkgFields(s,p)}
         <button class="btn sm" data-addaddon style="justify-self:start">+ Add an extra</button>
       </section>
       ${xRulesCard(s)}
+      ${s.cat==='venue'?accomEditCard(s):''}
       ${vatPricingCard(s)}
 
       <section class="card stack ccard ${cc('pr-terms')}">
@@ -2958,6 +2979,15 @@ function xRulesCard(s){const rs=rulesOf(s),tm=(id,k,v)=>`<input type="time" data
   return `<section class="card stack ccard ${cc('pr-xr')}"><div ${cch('pr-xr')}><h2>Extra charges</h2><p class="sub" style="margin-top:2px">Charges that depend on the event, added to the price automatically from the event's times and location. Customers see them before they book.</p></div>
   ${rs.length?`<div class="stack" style="gap:10px">${rs.map(r=>`<div class="xrrow"><input type="checkbox" data-xron="${r.id}" ${r.on!==false?'checked':''} aria-label="Use this charge"><div class="row small" style="gap:6px;flex:1;min-width:0">${r.kind==='late'?`<b>Late finish:</b> after ${tm(r.id,'after',r.after)} add £${nm(r.id,'amt',r.amt,5)}<select data-xr="${r.id}.per"><option value="hour" ${r.per==='hour'?'selected':''}>for each hour started</option><option value="once" ${r.per!=='hour'?'selected':''}>once</option></select>`:r.kind==='early'?`<b>Early start:</b> before ${tm(r.id,'before',r.before)} add £${nm(r.id,'amt',r.amt,5)}`:`<b>Travel:</b> over ${nm(r.id,'free',r.free)} miles from ${esc(s.area)}, add £${nm(r.id,'rate',r.rate,.1)} a mile`}</div><button class="xbtn" data-xrdel="${r.id}" aria-label="Remove charge">×</button></div>`).join('')}</div>`:'<p class="sub">No extra charges yet.</p>'}
   <div class="row" style="gap:6px"><button class="btn sm" data-xradd="late">+ Late finish</button><button class="btn sm" data-xradd="early">+ Early start</button>${s.cat==='venue'?'':'<button class="btn sm" data-xradd="travel">+ Travel by the mile</button>'}</div></section>`}
+function accomEditCard(s){const as=accomSet(s);
+  return `<section class="card stack ccard ${cc('pr-accom')}"><div ${cch('pr-accom')}><h2>Accommodation</h2><p class="sub" style="margin-top:2px">If you have rooms on site, offer them alongside this venue. No separate listing or quote: customers add rooms once they've booked.</p></div>
+  <label class="check"><input type="checkbox" data-accomon ${as.on?'checked':''}> Offer accommodation with this venue</label>
+  ${as.on?`<div class="fields">
+    <div class="field"><label class="label" for="ac-rooms-n">Rooms available</label><input id="ac-rooms-n" type="number" min="0" data-accom="rooms" value="${as.rooms}"></div>
+    <div class="field"><label class="label" for="ac-price">Price per room, per night</label><input id="ac-price" type="number" min="0" step="5" data-accom="price" value="${as.price}"></div>
+    <div class="field"><label class="label" for="ac-min">Minimum nights</label><input id="ac-min" type="number" min="1" data-accom="minNights" value="${as.minNights}"></div>
+  </div>`:''}
+  </section>`}
 function pkgControls(s,q){const P=q.p;if(P.ptype==='hour')return `<div class="stack" style="gap:6px"><h3>How long?</h3><div class="row" style="gap:8px"><select data-selhours aria-label="Hours">${Array.from({length:P.maxHours-P.hours+1},(_,i)=>P.hours+i).map(h=>`<option value="${h}" ${q.pp.hours===h?'selected':''}>${h} hours${h>P.hours?` (+${fmt(P.hourRate*(h-P.hours))})`:' (included)'}</option>`).join('')}</select><span class="sub">${t12(S.event&&S.event.start||'19:00')}–${t12(S.event&&S.event.end||'23:00')} is your party</span></div></div>`;
   if(P.ptype==='item')return `<div class="stack" style="gap:6px"><h3>How many ${plural(2,P.unitName)}?</h3><div class="row" style="gap:8px"><input type="number" min="${P.minQty}" data-selqty value="${q.pp.qty}" aria-label="Quantity" style="width:90px"><span class="sub">We suggest ${suggestQty(P,q.raw)} for ${q.raw} guests${S.sel.qty?` · <button class="btn ghost sm" data-selqtyreset>Use suggestion</button>`:''}</span></div></div>`;
   if(P.ptype==='band')return `<p class="sub">${I.people} Size: serves up to ${q.pp.band.upto}. If your numbers change, the size changes with them until final numbers.</p>`;return ''}
@@ -3012,6 +3042,10 @@ function newChange(t){const d=t.dataset,s=SUP[S.supplierAs];
   if(d.band&&s){const [i,k]=d.band.split('.');const p=s.packages[S.pkgEdit];if(!p.bands)p.bands=pt(p,s).bands;p.bands[Number(i)][k]=Math.max(k==='upto'?1:0,Number(t.value)||0);p.ptype='band';p.bands.sort((a,b)=>a.upto-b.upto);toast('Saved');render();return true}
   if(d.xron&&s){if(!s.custom)s.custom=JSON.parse(JSON.stringify(rulesOf(s)));const r=s.custom.find(x=>x.id===d.xron);if(r)r.on=t.checked;toast('Saved');render();return true}
   if(d.xr&&s){if(!s.custom)s.custom=JSON.parse(JSON.stringify(rulesOf(s)));const [id,k]=d.xr.split('.');const r=s.custom.find(x=>x.id===id);if(r){r[k]=['after','before','per'].includes(k)?t.value:Math.max(0,Number(t.value)||0)}toast('Saved');render();return true}
+  if(t.hasAttribute('data-accomon')&&s){s.accom=Object.assign(accomSet(s),{on:t.checked});toast(t.checked?'Accommodation turned on':'Accommodation turned off');render();return true}
+  if(d.accom&&s){s.accom=Object.assign(accomSet(s),{[d.accom]:Math.max(d.accom==='minNights'?1:0,Number(t.value)||0)});toast('Saved');render();return true}
+  if(d.accomrooms){const l=S.lines.find(x=>x.cat===d.accomrooms);if(l&&l.booking){const s2=SUP[l.booking.sup],as=accomSet(s2),rooms=Math.max(0,Math.min(as.rooms,Math.round(Number(t.value))||0));l.booking.accom=rooms?Object.assign({nights:as.minNights},l.booking.accom,{rooms}):null;toast('Saved');render()}return true}
+  if(d.accomnights){const l=S.lines.find(x=>x.cat===d.accomnights);if(l&&l.booking&&l.booking.accom){const as=accomSet(SUP[l.booking.sup]);l.booking.accom.nights=Math.max(as.minNights,Math.round(Number(t.value))||as.minNights);toast('Saved');render()}return true}
   if(d.pvx){S.prev[d.pvx]=d.pvx==='miles'?Math.max(0,Number(t.value)||0):t.value;render();refocus(t.id);return true}
   if(t.hasAttribute('data-vson')&&s){s.viewing=Object.assign({},vset(s),{on:t.checked});toast(t.checked?'Customers can now book a '+VKIND(s.cat):'Turned off');render();return true}
   if(t.hasAttribute('data-vocharge')&&S.modal){vwKeep();S.modal.charge=t.value==='1';renderModal();return true}
