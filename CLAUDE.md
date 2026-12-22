@@ -16,7 +16,7 @@ Tony is an indirect tax professional (VAT, compliance), not a developer. Explain
 
 ### Documents in the Drive folder
 
-- **Product Specification** (`1oPN7kaU99wspAz2ZSrPhQDND3-KkKR5lVmLei79wzeU`), version 1.6. Keep it in step with the prototype: bump the version line and edit the relevant sections when features change.
+- **Product Specification** (`1oPN7kaU99wspAz2ZSrPhQDND3-KkKR5lVmLei79wzeU`), version 1.8. Keep it in step with the prototype: bump the version line and edit the relevant sections when features change.
 - **Product Decisions** (`1EQ5I9mrNiGLLbCfsEvykJ0XftmO8ZIz9LEnmp43CEF0`)
 - **Supplier Testing Playbook** (`103QISrHtW5BY_WVV2By6t0urbJOT_ipA-xnki6aDjH0`)
 - **Compliance Review: VAT and Platform Reporting** (`1CEsLfmAdWbnbAWNGSvYyzsQX7fCProH4XdMCYQDGh18`)
@@ -41,7 +41,7 @@ Tony is an indirect tax professional (VAT, compliance), not a developer. Explain
   - Only the owner can write the `admin/*` docs.
   - `feedback/*` is readable only by its author and the owner.
 - `/suppliers` opens the demo on the supplier side (a rewrite in `next.config.mjs`; `#suppliers` does the same in the artifact). Use it in supplier emails.
-- Next.js pages: `/login` (email link) and `/members` (the owner adds testers).
+- Next.js 16 pages: `/login` (email link) and `/members` (the owner adds testers).
 - **Still to do in Supabase.** These are dashboard settings that can't be changed from code:
   - Add `https://bunting-demo.vercel.app/**` to Authentication → URL Configuration → Redirect URLs.
   - Set up custom SMTP (Resend free tier). The built-in email only sends a few emails an hour.
