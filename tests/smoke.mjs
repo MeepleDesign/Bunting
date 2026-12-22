@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 execSync('node scripts/build-demo.mjs', { env: { ...process.env, BUNTING_FAKE: '1' }, stdio: 'inherit' });
 const types = { html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml' };
 const server = createServer((req, res) => {
-  let p = new URL(req.url, 'http://x').pathname; if (p === '/') p = '/bunting.html';
+  let p = new URL(req.url, 'http://x').pathname; if (p === '/' || p === '/suppliers') p = '/bunting.html'; // same rewrites as next.config.mjs
   const f = 'public' + p;
   if (!existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': types[f.split('.').pop()] || 'application/octet-stream' }); res.end(readFileSync(f));
@@ -88,6 +88,13 @@ const D = await open(null);
 check(await D.page.locator('#bunting-account a[href="/login"]').count() === 1, 'visitor sees Sign in');
 check(await seesSupplier(D.page), 'visitor can look around');
 check(await D.page.evaluate(async () => (await (await window.claude.use('user')).can('data.write')) === false), 'visitor is read-only');
+
+check(await D.page.locator('section.alert.info').count() === 0, 'visitor sees one view-only notice, not two');
+const SL = await ctx.newPage(); await SL.setViewportSize({ width: 390, height: 844 }); await SL.goto(base + '/suppliers'); await SL.waitForTimeout(1000);
+check(await SL.locator('[data-demo="supplier"]').count() === 1, '/suppliers opens on the supplier side');
+const clash = await SL.evaluate(() => { const a = document.getElementById('bunting-account').getBoundingClientRect(), f = document.querySelector('.fbbtn[data-feedback]').getBoundingClientRect(); return a.bottom > f.top && a.top < f.bottom; });
+check(!clash, 'on a phone the sign-in bar does not cover Feedback');
+await SL.close();
 
 // 6. Downloads and big documents
 const dl = D.page.waitForEvent('download', { timeout: 3000 }).catch(() => null);

@@ -22,6 +22,7 @@ Tony is an indirect tax professional (VAT, compliance), not a developer. Explain
 - **Compliance Review: VAT and Platform Reporting** (`1CEsLfmAdWbnbAWNGSvYyzsQX7fCProH4XdMCYQDGh18`)
 - **Demo Testing Script** (`1ZLEs_HdUzIy01RNy4fYU8V0OfKKqbrCdBV7kPQlFUbU`): testers get a copy each. Update it when features change.
 - **Fees: Free and Pro** spreadsheet (`1sBDVlu3Iq9wlC7tXb32X_qHBHqoH38u3acY83oQFeLI`)
+- **Finding Planners: Draft Plan** (`1UyOTMfUcXD7WzAzHsbyxcKyg37cKaR6DL_hhFXbFItQ`): how Bunting finds customers. Draft, 22 December 2026.
 - **Next Steps and Income Potential** (Claude Doc): https://claude.ai/artifact/9yQog64c7XEGyYVHoKQRnB
 
 ## How the hosted demo works
@@ -39,6 +40,7 @@ Tony is an indirect tax professional (VAT, compliance), not a developer. Explain
   - Members can write it.
   - Only the owner can write the `admin/*` docs.
   - `feedback/*` is readable only by its author and the owner.
+- `/suppliers` opens the demo on the supplier side (a rewrite in `next.config.mjs`; `#suppliers` does the same in the artifact). Use it in supplier emails.
 - Next.js pages: `/login` (email link) and `/members` (the owner adds testers).
 - **Still to do in Supabase.** These are dashboard settings that can't be changed from code:
   - Add `https://bunting-demo.vercel.app/**` to Authentication → URL Configuration → Redirect URLs.
@@ -53,6 +55,8 @@ Tony is an indirect tax professional (VAT, compliance), not a developer. Explain
   - `worldDocs()` and `applyDoc()` serialise supplier data (`SUPDATA[sid]`: others, ownClients, requests, sthreads, disputes, viewings, referrals) and the accounts.
   - `SETTINGS` is saved to `admin/settings`.
   - Anything new that must be shared has to live in those structures.
+- **Commission:** always show it from `SETTINGS.commission` (or `FEE` in sums). Never type the percentage into the page.
+- **Demo dates:** the past party (Jo's 30th) uses `PAST_PARTY`, 2 to 3 weeks before today. Future demo events are fixed dates in summer 2027.
 - **Event hooks:**
   - `featClick(t)` handles clicks: return true when handled. It calls `newClick` and `areaClick` first.
   - `newChange` handles change events.
@@ -82,7 +86,7 @@ Tony is an indirect tax professional (VAT, compliance), not a developer. Explain
   - It builds with an in-browser fake of Supabase (`tests/fake-supabase.ts`), serves `public/`, and checks sign-in roles, writes, private feedback, live updates between tabs, downloads and the 256 KB size limit.
   - It needs Node packages and `playwright` for Node.
 - **Prototype regression suite:**
-  - Run `bash tests/prototype/run_all.sh` for all 21 scripts, or name some, for example `bash tests/prototype/run_all.sh tvw tvw2 tback`.
+  - Run `bash tests/prototype/run_all.sh` for all 23 scripts, or name some, for example `bash tests/prototype/run_all.sh tvw tvw2 tback`.
   - It needs Python Playwright: `pip install playwright && playwright install chromium`.
   - Each script tests at 1280px and 390px wide. A script fails if it prints FAIL, a traceback or page errors.
   - `ta2` and `t21` are flaky two-page live tests: rerun them alone before investigating.

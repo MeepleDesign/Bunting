@@ -225,7 +225,8 @@ function accountBar() {
     #bunting-account a,#bunting-account button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;text-decoration:none;
     background:var(--accent,#D6336C);color:var(--accent-ink,#fff)}#bunting-account .x{background:transparent;color:var(--muted,#5E667A);padding:4px 8px}
     #bunting-account span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    body.hasmodal #bunting-account,body.touring #bunting-account{display:none}`;
+    body.hasmodal #bunting-account,body.touring #bunting-account{display:none}
+    @media (max-width:640px){#bunting-account{position:static;transform:none;max-width:none;border-radius:0;border-width:0 0 1px;box-shadow:none;justify-content:space-between;padding:6px 8px 6px 16px}}`;
   const render = () => {
     let text = '', action = '';
     if (!session) { text = 'You can look around. Sign in to try it.'; action = '<a href="/login">Sign in</a>'; }
@@ -240,7 +241,7 @@ function accountBar() {
   });
   ready.then(() => {
     try { if (sessionStorage.getItem('bunting.bar.hidden') && session) return; } catch { /* ignore */ }
-    render(); document.head.appendChild(css); document.body.appendChild(el);
+    render(); document.head.appendChild(css); document.body.prepend(el); // first in the page: on phones it's a slim strip above the header
   });
 }
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
@@ -248,6 +249,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 // ---------- expose
 const caps: Record<string, unknown> = { db, user, downloads };
 (window as unknown as { claude: unknown }).claude = {
+  accountBar: true, // tells the prototype this site already shows who's signed in, so it can skip its own "View only" notice
   use: async (name: string) => { await ready; if (name in caps) return caps[name]; throw fail('unsupported', `${name} isn't available on this site`); },
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', accountBar); else accountBar();

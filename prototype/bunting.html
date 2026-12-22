@@ -24,7 +24,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}
 
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
 .serif{font-family:var(--display);font-weight:400;letter-spacing:-.005em}
 h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px)}
@@ -591,6 +591,9 @@ svg.map .venuepin circle{fill:var(--sun)}svg.map .venuepin text{font:800 11px va
 .seg2 button{border:0;background:none;border-radius:999px;padding:9px 10px;font-weight:700;cursor:pointer;color:var(--muted)}
 .seg2 button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .demo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface);cursor:pointer;text-align:left;color:inherit;width:100%}
+.tourpick{display:grid;gap:8px;background:var(--sunk);border-radius:14px;padding:12px 14px}
+@media (max-width:640px){.nav-in{gap:8px 10px}.links{order:3;width:100%;flex-wrap:nowrap;justify-content:space-between}.link{padding:7px 9px;font-size:14px;white-space:nowrap}.svtx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.revask .row.between,.revask .row.between>.row{flex-wrap:wrap!important}.login{gap:16px;min-height:0}.lside{min-height:0}.lside .in{padding:64px 20px 20px;gap:12px}.lside h1{font-size:34px}.lcard{padding:18px}}
 .demo:hover{border-color:var(--accent);background:var(--accent-soft)}
 .orline{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12.5px}
 .orline::before,.orline::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -828,7 +831,10 @@ const fmt2=n=>(n<0?'−':'')+'£'+Math.abs(n).toLocaleString('en-GB',{minimumFra
 const dfmt=(iso,opt)=>new Date(iso+'T12:00:00').toLocaleDateString('en-GB',opt||{day:'numeric',month:'short',year:'numeric'});
 const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const TODAY=new Date().toISOString().slice(0,10);let FEE=0.08;
+const TODAY=new Date().toISOString().slice(0,10);let FEE=0.05;
+// The demo's past party is always 2 to 3 weeks ago (a Saturday), so reviews and "Report a problem" stay available.
+const dayPlus=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const PAST_PARTY=dayPlus(TODAY,-14-(new Date(TODAY+'T12:00:00Z').getUTCDay()+1)%7);
 const r2=n=>Math.round(n*100)/100;const payId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const cardFee=amt=>amt*0.015+0.2;
 
@@ -946,7 +952,7 @@ const S={
   sthreads:{o0:[{from:'cust',text:'Hi! We have a few vegans coming. Is the mushroom flatbread fully vegan?',t:'Wed 14 Oct'},{from:'sup',text:'It is, and we cook it on a separate tray.',t:'Wed 14 Oct'}],o1:[{from:'cust',text:'Can you park on Eastern Road, or do we need a permit?',t:'Thu 15 Oct'}],c0:[{from:'sup',text:'Deposit link sent. Thanks for booking again!',t:'Fri 16 Oct'},{from:'cust',text:'Paid, see you in June.',t:'Fri 16 Oct'}]},
   myGuest:'g0',supplierAs:'pierplate',
   pkgEdit:0,prev:{guests:50,date:'2027-07-10',pkg:'classic',addons:['a1']},
-  pastEvent:{name:"Jo's 30th",date:'2026-09-19',items:[{sup:'snapshack',done:false},{sup:'kempbake',done:false},{sup:'lanesloft',done:true}]},reviewDraft:null,
+  pastEvent:{name:"Jo's 30th",date:PAST_PARTY,items:[{sup:'snapshack',done:false},{sup:'kempbake',done:false},{sup:'lanesloft',done:true}]},reviewDraft:null,
   ownClients:[{name:'Hove RFC end-of-season',who:'Club secretary',date:'2027-06-19',guests:60,pkg:'deluxe',addons:[]}],
   others:[{name:"Priya & Dev's engagement",who:'Priya S.',date:'2027-06-12',guests:45,pkg:'deluxe',addons:['a1']},{name:"Kemptown Carnival crew party",who:'Dan O.',date:'2027-06-26',guests:80,pkg:'classic',addons:['a2']}]
 };
@@ -1226,8 +1232,8 @@ function render(){if(S.event&&(S.user&&S.user.role==='planner'||S.view==='invite
   document.querySelector('.links').hidden=role==='supplier'||S.view==='login'||S.view==='onboard'||S.view==='admin'||S.view==='invite'||!!S.viewAs;
   document.querySelectorAll('.link[data-nav="workspace"],.link[data-nav="guests"],.link[data-nav="messages"]').forEach(b=>b.hidden=role!=='planner');
   document.getElementById('navr').innerHTML=S.view==='onboard'?'':S.view==='login'?(u?'':`<button class="btn sm" data-nav2="home">Browse without an account</button>`):
-    !u?`${adminBtn()}<button class="btn sm" data-shortlist>${I.heart} ${S.shortlist.size} saved</button><button class="btn sm ghost" data-golist>List your business</button><button class="btn sm dark" data-gologin>Sign in</button>`:
-    `${adminBtn()}${bellHTML()}${role==='planner'?`<button class="btn sm" data-shortlist>${I.heart} ${S.shortlist.size} saved</button>`:''}<div class="acct"><button class="avbtn" data-menu aria-haspopup="true" aria-expanded="${S.menu}" aria-label="Account menu"><span class="av" style="background:${role==='supplier'?'#B33B26':'#D6336C'};margin:0;border-color:var(--surface)">${u.initials}</span><span class="small acctname">${esc(role==='supplier'?u.biz:u.first)}</span></button>
+    !u?`${adminBtn()}<button class="btn sm" data-shortlist>${I.heart} ${S.shortlist.size}<span class="svtx"> saved</span></button><button class="btn sm ghost" data-golist>List your business</button><button class="btn sm dark" data-gologin>Sign in</button>`:
+    `${adminBtn()}${bellHTML()}${role==='planner'?`<button class="btn sm" data-shortlist>${I.heart} ${S.shortlist.size}<span class="svtx"> saved</span></button>`:''}<div class="acct"><button class="avbtn" data-menu aria-haspopup="true" aria-expanded="${S.menu}" aria-label="Account menu"><span class="av" style="background:${role==='supplier'?'#B33B26':'#D6336C'};margin:0;border-color:var(--surface)">${u.initials}</span><span class="small acctname">${esc(role==='supplier'?u.biz:u.first)}</span></button>
       ${S.menu?`<div class="menu" role="menu"><div class="mhead"><b>${esc(u.name)}</b><span class="sub">${esc(role==='supplier'?u.biz+' · supplier':u.email)}</span></div>
         ${role==='planner'?`<button role="menuitem" data-nav2="workspace">My events</button><button role="menuitem" data-nav2="messages">Messages</button>`:`<button role="menuitem" data-nav2="supplier">Dashboard</button><button role="menuitem" data-nav2="search">See Bunting as a customer</button>`}
         ${canSeeAdmin()?`<button role="menuitem" data-nav2="admin">Bunting admin</button>`:''}${role==='planner'?`<button role="menuitem" data-nset>Notification settings</button>`:''}
@@ -1315,7 +1321,7 @@ function vOnboard(){const o=S.ob,st=o.step;
   const nav=st===1&&o.building<0?'':st===1?'':`<div class="row between obnav"><button class="btn" data-obback>Back</button><div class="row">${[4,5].includes(st)?'<button class="btn ghost" data-obnext>Skip for now</button>':''}${st<6?'<button class="btn primary" data-obnext>Continue</button>':'<button class="btn primary lg" data-oblive>Go live</button>'}</div></div>`;
   return `<section class="sec-h"><div><span class="label">List your business on Bunting</span><h1>${st===6?'Nearly there':'Set up in about 5 minutes'}</h1></div><button class="btn ghost" data-obexit>Save and finish later</button></section>
     ${steps}<div class="obwrap"><section class="card stack ob">${body}${nav}</section>
-    <aside class="card stack obside"><h3>Why suppliers join</h3><ul class="obwhy">${['Customers book instantly at your prices, no quote chasing','Free calendar, messages and payment links for all your clients','Only pay 8% on bookings Bunting sends you'].map(x=>`<li>${I.check}<span>${x}</span></li>`).join('')}</ul><p class="sub">Questions? Message us at any point. A real person in Brighton replies.</p></aside></div>`;
+    <aside class="card stack obside"><h3>Why suppliers join</h3><ul class="obwhy">${['Customers book instantly at your prices, no quote chasing','Free calendar, bookings and messages in one place',`Only pay ${SETTINGS.commission}% on bookings Bunting sends you`].map(x=>`<li>${I.check}<span>${x}</span></li>`).join('')}</ul><p class="sub">Questions? Message us at any point. A real person in Brighton replies.</p></aside></div>`;
 }
 function obBuild(){const o=S.ob;o.building=0;render();const tick=()=>{o.building++;if(o.building<4){render();setTimeout(tick,550)}else{const b=CAT_BASE[o.cat];o.blurb=blurbFor(o);o.tags=CAT_TAGS[o.cat].slice(0,2);o.found=o.web?3:1;o.packages=tiers(Object.assign({cat:o.cat,incl:CAT_INCL[o.cat]},b)).map(p=>obTyped(Object.assign({},p,{id:p.id+Date.now()}),o.cat));o.finalDays=b.perHead?14:0;o.building=-1;o.step=2;render();window.scrollTo(0,0)}};setTimeout(tick,550)}
 function obGoLive(){const o=S.ob,id='s'+Date.now();const photoIds=o.photos.map(p=>putImage(p));
@@ -1332,24 +1338,22 @@ function vLogin(){const L=S.login,sup=L.role==='supplier',up=L.mode==='signup';
   return `<div class="login">
     <section class="lside"><div class="bg">${art(sup?'catering':'party',sup?0:2,{zoom:.9})}</div><div class="in">
       <h1>${sup?'Run your events business <em>on Bunting.</em>':'Plan the whole party <em>in one place.</em>'}</h1>
-      <ul>${(sup?['Free calendar, bookings and payments for all your clients','Instant-price packages so customers book without a quote','Only pay a fee on bookings Bunting sends you']:['Real prices for your date and guest numbers','Budget, bookings and guests in one place','Guests RSVP and chip in for food']).map(x=>`<li>${I.check}<span>${x}</span></li>`).join('')}</ul></div></section>
+      <ul>${(sup?['Free calendar, bookings and messages in one place','Instant-price packages so customers book without a quote','Only pay a fee on bookings Bunting sends you']:['Real prices for your date and guest numbers','Budget, bookings and guests in one place','Guests RSVP and chip in for food']).map(x=>`<li>${I.check}<span>${x}</span></li>`).join('')}</ul></div></section>
     <section class="lcard card">
       <div class="seg2" role="tablist"><button role="tab" aria-selected="${!sup}" data-lrole="planner">I'm planning a party</button><button role="tab" aria-selected="${sup}" data-lrole="supplier">I'm a supplier</button></div>
-      <div><h2>${up?(sup?'List your business':'Create your account'):(sup?'Supplier sign in':'Welcome back')}</h2>${L.note?`<p class="small" style="margin-top:4px;color:var(--accent);font-weight:600">${esc(L.note)}</p>`:''}</div>
+      <div><h2>${up?(sup?'List your business':'Plan your own party'):(sup?'See the supplier side':'See the planner side')}</h2>${L.note?`<p class="small" style="margin-top:4px;color:var(--accent);font-weight:600">${esc(L.note)}</p>`:''}</div>
       ${ME.id?`<div class="stack" style="gap:8px"><span class="label">You</span><button class="demo me" data-realme="1"><span class="av" style="background:var(--ink);margin:0">${esc((ME.name||'Y').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span><span><b>${sup?(Object.values(SUP).some(x=>x.ownerUid===ME.id)?'Open your supplier dashboard':'List your business'):'Continue as '+esc(ME.name||'you')}</b><br><span class="sub">${sup?'Uses your Claude account. Other people using this demo can book you.':'Uses your Claude account. Your events are saved and suppliers see your bookings.'}</span></span><span class="chev">›</span></button></div>`:''}
-      <div class="stack" style="gap:8px"><span class="label">${ME.id?'Or explore a demo account':'Quick demo'}</span>
+      <div class="stack" style="gap:8px"><span class="label">${ME.id?'Or explore a demo account':'Explore a demo account'}</span>
         ${sup?`<button class="demo" data-demo="supplier"><span class="av" style="background:#B33B26;margin:0">PP</span><span><b>Sophie at Pier & Plate</b><br><span class="sub">Street-food caterer · 4 bookings, 2 requests</span></span><span class="chev">›</span></button>`:
           `<button class="demo" data-demo="tony"><span class="av" style="background:#D6336C;margin:0">TW</span><span><b>Tony Webb</b><br><span class="sub">Planning Sam's 40th and Mum's 60th</span></span><span class="chev">›</span></button>`}</div>
-      <div class="orline"><span>or ${up?'sign up':'sign in'} with email</span></div>
+      ${up?`<div class="orline"><span>or try it with your own ${sup?'business':'party'}</span></div>
       <form class="stack" id="loginform" style="gap:10px" autocomplete="off">
-        ${up?`<div class="field"><label class="label" for="lg-name">${sup?'Business name':'Your name'}</label><input id="lg-name" required placeholder="${sup?'e.g. Pier & Plate':'e.g. Alex Morgan'}"></div>${sup?`<div class="field"><label class="label" for="lg-web">Website or Instagram</label><input id="lg-web" placeholder="We'll build your profile from it"></div>`:''}`:''}
-        <div class="field"><label class="label" for="lg-email">Email</label><input id="lg-email" type="email" required placeholder="you@example.com"></div>
-        <div class="field"><label class="label" for="lg-pass">Password</label><input id="lg-pass" type="password" required placeholder="Any password works in this prototype"></div>
-        <button class="btn primary lg" type="submit">${up?(sup?'Create supplier account':'Create account'):'Sign in'}</button>
-        <p class="sub">Prototype only: nothing is sent anywhere, so please don't use a real password.</p>
-      </form>
-      ${sup?'':`<div class="row" style="gap:8px"><button class="btn" data-demo="tony" style="flex:1">Continue with Google</button><button class="btn" data-demo="tony" style="flex:1">Continue with Apple</button></div><span class="sub" style="margin-top:-6px">Both sign in to the demo account.</span>`}
-      <p class="small" style="text-align:center">${up?'Already have an account?':sup?'New to Bunting?':"Don't have an account?"} <button class="btn ghost sm" data-lmode="${up?'signin':'signup'}">${up?'Sign in':sup?'List your business':'Create one'}</button></p>
+        <div class="field"><label class="label" for="lg-name">${sup?'Business name':'Your name'}</label><input id="lg-name" required placeholder="${sup?'e.g. Pier & Plate':'e.g. Alex Morgan'}"></div>${sup?`<div class="field"><label class="label" for="lg-web">Website or Instagram</label><input id="lg-web" placeholder="We'll build your profile from it"></div>`:''}
+        <button class="btn primary lg" type="submit">${sup?'Try listing your business':'Try planning a party'}</button>
+        <p class="sub">This is a demo, so there's no password and nothing goes live.</p>
+      </form>`:''}
+      <div class="tourpick"><b>New here? Take a 2-minute tour</b><div class="row" style="gap:6px">${tourList().filter(([k])=>sup===(k==='supplier')).map(([k,v])=>`<button class="btn sm" data-tourstart="${k}">${v.name}</button>`).join('')}</div></div>
+      <p class="small" style="text-align:center">${up?'Just want a look?':sup?'Want to try your own business?':'Want to try your own party?'} <button class="btn ghost sm" data-lmode="${up?'signin':'signup'}">${up?'See the demo accounts':sup?'List your business':'Start here'}</button></p>
     </section></div>`}
 
 // HOME
@@ -1393,7 +1397,7 @@ function vHome(){
     <div class="card step"><span class="n">1</span><h3 style="margin-top:8px">Set up your party</h3><p class="muted small" style="margin-top:4px">Add the date, a rough guest count and a budget for each part of the night.</p></div>
     <div class="card step"><span class="n">2</span><h3 style="margin-top:8px">Book within budget</h3><p class="muted small" style="margin-top:4px">Search straight from a budget line, pick a package and book instantly with a deposit.</p></div>
     <div class="card step"><span class="n">3</span><h3 style="margin-top:8px">Invite and relax</h3><p class="muted small" style="margin-top:4px">Share one invite link. RSVPs, dietary needs and payments flow to your suppliers.</p></div></div></section>
-  <section class="supbanner"><div><h2 style="color:inherit">Run your events business on Bunting</h2><p class="muted" style="margin-top:6px">Listing, bookings, pricing, calendar and payments are free. You only pay a fee on bookings Bunting sends you. Bunting Pro (coming soon, free for your first 6 months, then £9 a month) adds tools for your own clients and team: card payments, quotes, invoices and contracts, team accounts, insights, and automatic reminders and review requests.</p></div><div class="row" style="gap:8px"><button class="btn lg" data-go="onboard">List your business</button><button class="btn lg ghost" data-supgo="1" style="color:inherit;background:transparent;border-color:color-mix(in srgb,var(--bg) 40%,transparent)">See a demo dashboard</button></div></section>`;
+  <section class="supbanner"><div><h2 style="color:inherit">Run your events business on Bunting</h2><p class="muted" style="margin-top:6px">Listing, bookings, pricing, calendar and messages are free. You only pay a fee on bookings Bunting sends you. Bunting Pro (coming soon, free for your first 6 months, then £9 a month) adds tools for your own clients and team: card payments, quotes, invoices and contracts, team accounts, insights, and automatic reminders and review requests.</p></div><div class="row" style="gap:8px"><button class="btn lg" data-go="onboard">List your business</button><button class="btn lg ghost" data-supgo="1" style="color:inherit;background:transparent;border-color:color-mix(in srgb,var(--bg) 40%,transparent)">See a demo dashboard</button></div></section>`;
 }
 
 // WORKSPACE
@@ -2025,10 +2029,9 @@ app.addEventListener('keydown',e=>{
 app.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target.id;
   if(f==='obform1'){const o=S.ob;o.name=document.getElementById('ob-name').value.trim();o.cat=document.getElementById('ob-cat').value;o.area=document.getElementById('ob-area').value;o.web=document.getElementById('ob-web').value.trim();obBuild();return}
-  if(f==='loginform'){const L=S.login,email=document.getElementById('lg-email').value.trim();const nm=(document.getElementById('lg-name')||{}).value;
-    if(L.role==='supplier'){if(L.mode==='signup'){obInit(nm);S.ob.email=email;S.ob.web=(document.getElementById('lg-web')||{}).value||'';setView('onboard');return}loadAccount('supplier');toast('Signed in as Pier & Plate');setView('supplier');return}
-    if(L.mode==='signup'){const first=(nm||'Friend').trim().split(' ')[0];const key='u'+Date.now();ACC[key]={user:{role:'planner',name:nm||first,first,email,initials:(nm||first).split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()},events:[],threads:{},shortlist:new Set(),pastEvent:null,readAt:{}};loadAccount(key);toast('Welcome to Bunting, '+first);setView('workspace');return}
-    loadAccount('tony');toast('Signed in as Tony (demo account)');setView(S.login.next||'workspace');return}
+  if(f==='loginform'){const L=S.login,email='you@example.com',nm=document.getElementById('lg-name').value;
+    if(L.role==='supplier'){obInit(nm);S.ob.email=email;S.ob.web=(document.getElementById('lg-web')||{}).value||'';setView('onboard');return}
+    const first=(nm||'Friend').trim().split(' ')[0];const key='u'+Date.now();ACC[key]={user:{role:'planner',name:nm||first,first,email,initials:(nm||first).split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()},events:[],threads:{},shortlist:new Set(),pastEvent:null,readAt:{}};loadAccount(key);toast('Welcome to Bunting, '+first);setView('workspace');return}
   if(f==='homesearch'){S.search.ctx='browse';S.search.date=document.getElementById('h-date').value||null;S.search.guests=Number(document.getElementById('h-guests').value)||40;S.search.cat='all';S.search.shortOnly=false;setView('search')}
   if(f==='addguest'){const n=document.getElementById('ag-name').value.trim();if(!n)return;const g={id:'g'+Date.now(),name:n,status:'pending',diet:'',paid:false};S.guests.push(g);if(!S.myGuest||!S.guests.find(x=>x.id===S.myGuest))S.myGuest=g.id;toast(n+' added. Send them the invite link');render();refocus('ag-name');return}
   if(f==='addcat'){const c=document.getElementById('newcat').value,b=Number(document.getElementById('newbudget').value)||0;S.lines.push({cat:c,budget:b,booking:null});toast(CAT1[c]+' added to your budget');render()}
@@ -2188,7 +2191,7 @@ function applyDoc(coll,id,d){
   else if(coll==='supdata'){const x=supData(id);x.others=d.others||[];x.ownClients=d.ownClients||[];x.requests=d.requests||[];x.sthreads=d.sthreads||{};x.disputes=d.disputes||[];x.viewings=d.viewings||[];x.referrals=d.referrals||[]}
   else if(coll==='accounts')applyAccount(d);
   else if(coll==='threads')applyThread(id,d);
-  else if(coll==='admin'&&id==='settings'){SETTINGS=Object.assign(SETTINGS,d);FEE=(SETTINGS.commission||8)/100}
+  else if(coll==='admin'&&id==='settings'){SETTINGS=Object.assign(SETTINGS,d);FEE=(SETTINGS.commission??5)/100}
   else if(coll==='feedback'){FEEDBACK=FEEDBACK.filter(x=>x._doc!==id).concat((d.items||[]).map(x=>Object.assign({},x,{_doc:id})))}
   else if(coll==='notifs'){const i=NOTIFS.findIndex(n=>n.id===id);if(i>=0)NOTIFS[i]=d;else NOTIFS.push(d);NOTIFS.sort((a,b)=>b.at-a.at)}}
 function removeDoc(coll,id){if(coll==='suppliers')delete SUP[id];else if(coll==='supdata')delete SUPDATA[id];else if(coll==='accounts'){const k=Object.keys(ACC).find(x=>x===id);if(k&&k!=='guest')delete ACC[k]}else if(coll==='notifs')NOTIFS=NOTIFS.filter(n=>n.id!==id);else if(coll==='feedback')FEEDBACK=FEEDBACK.filter(x=>x._doc!==id)}
@@ -2238,7 +2241,7 @@ function notify(to,text,view,extra){if(!to)return;NOTIFS.unshift(Object.assign({
 
 function liveState(){return LIVE.on&&!LIVE.readonly&&!LIVE.paused?'live':LIVE.readonly?'readonly':LIVE.on&&LIVE.empty?'empty':'offline'}
 function footerHTML(){const st=liveState();return `<footer class="foot small muted"><span><span class="livedot is-${st}"></span>${st==='live'?'Live demo: changes are saved and shared with everyone using this link.':st==='readonly'?"View only: you can explore, but changes aren't saved.":st==='empty'?'The shared demo data is empty.':"Offline demo: changes aren't saved."} Suppliers and people are fictional unless added by someone using the demo. No real payments happen.</span><span><button class="btn ghost sm" data-tourreopen>Take the tour</button> · ${canSeeAdmin()?'<button class="btn ghost sm" data-nav2="admin" data-go="admin">Bunting admin</button> · ':''}Brighton & Hove</span></footer>`}
-function liveBanner(){if(LIVE.on&&LIVE.empty&&ME.isOwner)return `<section class="alert warn"><div><b>The shared demo database is empty</b><div class="small">Load the demo suppliers, events and messages so people you share this with can try it.</div></div><button class="btn sm primary" data-loaddemo>Load demo data</button></section>`;if(LIVE.readonly)return `<section class="alert info"><div><b>View only</b><div class="small">You can explore, but your changes won't be saved. Ask the owner for Contributor access to try it for real.</div></div></section>`;return ''}
+function liveBanner(){if(LIVE.on&&LIVE.empty&&ME.isOwner)return `<section class="alert warn"><div><b>The shared demo database is empty</b><div class="small">Load the demo suppliers, events and messages so people you share this with can try it.</div></div><button class="btn sm primary" data-loaddemo>Load demo data</button></section>`;if(LIVE.readonly&&!(window.claude&&window.claude.accountBar))return `<section class="alert info"><div><b>View only</b><div class="small">You can explore, but your changes won't be saved. Ask the owner for Contributor access to try it for real.</div></div></section>`;return ''}
 
 // ===== SHARED HELPERS FOR NEW FEATURES
 function ago(at){const s=(Date.now()-at)/1000;if(s<60)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return new Date(at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
@@ -3232,7 +3235,7 @@ function tourHTML(){const t=S.tour;if(!t){if(S.tourOffer)return `<div class="tou
     <div class="row between"><button class="btn sm ghost" data-tourback ${t.step?'':'disabled'}>Back</button><span class="row" style="gap:6px"><button class="btn sm" data-tourshow>Show me again</button><button class="btn sm primary" data-tournext>${t.step===n-1?'Finish':'Next'}</button></span></div></div>`}
 function tourInline(){const t=S.tour;if(!t||t.min)return '';const T=TOURS[t.role],n=T.steps.length;if(t.step>=n)return '';const [title,body]=T.steps[t.step];
   return `<div class="tourinline" role="note" aria-label="Guided tour"><div class="row between" style="flex-wrap:nowrap;gap:8px"><span class="label">Tour · ${t.step+1} of ${n} · ${esc(title)}</span><button class="btn ghost sm" data-tourend aria-label="End tour">✕</button></div><p class="small">${body}</p><div class="row between"><button class="btn sm ghost" data-tourback ${t.step?'':'disabled'}>Back</button><span class="row" style="gap:6px"><span class="sub">Have a look, then</span><button class="btn sm primary" data-tournext>${t.step===n-1?'Finish':'Next'}</button></span></div></div>`}
-function renderTour(){let el=document.getElementById('tourroot');if(!el){el=document.createElement('div');el.id='tourroot';document.body.appendChild(el)}const tb=!S.tour&&!S.tourOffer;el.innerHTML=tourHTML()+`<div class="fabs">${tb?'<button class="fbbtn alt" data-tourreopen>Tour</button>':''}${S.view==='admin'?'':'<button class="fbbtn" data-feedback>Feedback</button>'}</div>`;document.body.classList.toggle('touring',!!(S.tour&&!S.tour.min)||!!(S.tourOffer&&!S.tour))}
+function renderTour(){let el=document.getElementById('tourroot');if(!el){el=document.createElement('div');el.id='tourroot';document.body.appendChild(el)}const tb=!S.tour&&!S.tourOffer;el.innerHTML=tourHTML()+`<div class="fabs">${tb&&S.view!=='login'?'<button class="fbbtn alt" data-tourreopen>Tour</button>':''}${S.view==='admin'?'':'<button class="fbbtn" data-feedback>Feedback</button>'}</div>`;document.body.classList.toggle('touring',!!(S.tour&&!S.tour.min)||!!(S.tourOffer&&!S.tour))}
 function tourClick(t){const d=t.dataset;
   if(t.hasAttribute('data-feedback')){S.modal={type:'feedback',mood:null,text:''};renderModal();setTimeout(()=>{const x=document.getElementById('fb-text');if(x)x.focus()},30);return true}
   if(d.tourstart){S.tourOffer=false;tourLS({seen:true});S.tour={role:d.tourstart,step:0};tourGo();renderTour();return true}
@@ -3392,7 +3395,7 @@ document.addEventListener('submit',e=>{const id=e.target.id;
     S.modal=null;toast('Report sent. Bunting will reply within 5 working days');render();return}
   if(id==='dreplyform'){e.preventDefault();if(S.viewAs){toast('Read-only');return}const x=(supData(S.supplierAs).disputes||[]).find(d=>d.id===S.modal.id);x.supReply=document.getElementById('dr-text').value.trim();notify('admin',`${SUP[S.supplierAs].name} responded to a reported problem`,'admin',{tab:'disputes'});S.modal=null;toast('Sent to Bunting');render()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.damt){const dd=S.dispDraft[t.dataset.damt];if(dd)dd.amount=Number(t.value)||0;render()}if(t.id==='d-counts'){const cur=allDisputes().find(x=>x.id===(S.admDisp||(allDisputes()[0]||{}).id));if(cur&&S.dispDraft[cur.id])S.dispDraft[cur.id].counts=t.checked}});
-function disputeInit(){const sd=SUPDATA.snapshack||(SUP.snapshack?supData('snapshack'):null);if(!sd||(sd.disputes||[]).length)return;sd.disputes=[{id:'dp1',acc:'tony',evName:"Jo's 30th",evDate:'2026-09-19',kind:'late',want:'partial',text:'The booth arrived at 9pm instead of 7pm, so we only had it for the last hour and a half of a three-hour booking.',paid:r2(quote('snapshack',40,'2026-09-19',{pkg:SUP.snapshack.packages[0].id}).total),at:'2026-09-21',status:'open',supReply:'Our van broke down on the A27. We messaged at 6.40pm and offered an extra hour, which the host declined.'}]}
+function disputeInit(){const sd=SUPDATA.snapshack||(SUP.snapshack?supData('snapshack'):null);if(!sd||(sd.disputes||[]).length)return;sd.disputes=[{id:'dp1',acc:'tony',evName:"Jo's 30th",evDate:PAST_PARTY,kind:'late',want:'partial',text:'The booth arrived at 9pm instead of 7pm, so we only had it for the last hour and a half of a three-hour booking.',paid:r2(quote('snapshack',40,PAST_PARTY,{pkg:SUP.snapshack.packages[0].id}).total),at:dayPlus(PAST_PARTY,2),status:'open',supReply:'Our van broke down on the A27. We messaged at 6.40pm and offered an extra hour, which the host declined.'}]}
 
 // ===== AUTOMATIC LISTING PAUSE
 function checkAutoPause(s,why,evDate){const yr=(s.cancelLog||[]).filter(c=>daysTo(c.at)>=-365).length+upheldCount(s);const late=why==='cancel'&&evDate&&daysTo(evDate)<=30;
@@ -3464,13 +3467,13 @@ function featInit(){
   Object.values(SUP).forEach(s=>{if(s.cat==='venue'&&!s.access)s.access=['toilet']});
   if(SUP.pierplate)SUP.pierplate.legal={name:'Pier & Plate Ltd',address:'Unit 4, Circus Street, Brighton BN2 9AS',vatReg:true,vat:'GB 284 1937 22'};
   if(SUP.saltworks)SUP.saltworks.legal={name:'Saltworks Events Ltd',address:'12 Arundel Road, Kemptown BN2 5TE',vatReg:true,vat:'GB 316 2201 48'};
-  const pe=ACC.tony&&ACC.tony.pastEvent;if(pe&&!pe.album){const who=['Jo','Sam','Priya','Mike','Rosie','Dee','Jo','Tony'],cats=['party','cake','venue','dj','party','bar','photobooth','party'];pe.album=who.map((n,i)=>({id:'pp'+i,art:[cats[i],i%4],name:n,at:Date.parse('2026-09-20T10:00:00Z')+i*3600e3,cap:i===1?'The cake!':''}))}
+  const pe=ACC.tony&&ACC.tony.pastEvent;if(pe&&!pe.album){const who=['Jo','Sam','Priya','Mike','Rosie','Dee','Jo','Tony'],cats=['party','cake','venue','dj','party','bar','photobooth','party'];pe.album=who.map((n,i)=>({id:'pp'+i,art:[cats[i],i%4],name:n,at:Date.parse(dayPlus(PAST_PARTY,1)+'T10:00:00Z')+i*3600e3,cap:i===1?'The cake!':''}))}
   const d=(iso)=>Date.parse(iso);
   const seed=[['tony','Pier & Plate replied about your food choices for Sam\'s 40th','messages',d('2026-10-24T18:20:00Z'),false],['tony','Priya and 2 others replied to your invite','guests',d('2026-10-23T09:10:00Z'),false],['tony','Your balance for Shoreline Sounds is due in 3 weeks','workspace',d('2026-10-20T08:00:00Z'),true],['tony','How did your suppliers do at Jo\'s 30th? Leave a review','workspace',d('2026-09-20T09:00:00Z'),true],
     ['sup:pierplate','New booking request for a 60th birthday in Hove','supplier',d('2026-10-25T11:05:00Z'),false],['sup:pierplate','You have 1 review waiting for a reply','supplier',d('2026-10-22T16:40:00Z'),true],['sup:pierplate','Payout of £412.36 sent to your bank','supplier',d('2026-10-18T07:30:00Z'),true],
     ['admin','Little Kemp Bakery uploaded a new insurance certificate','admin',d('2026-10-24T12:00:00Z'),false]];
   if(!NOTIFS.length)seed.forEach(([to,text,view,at,read],i)=>NOTIFS.push({id:'nf'+i,to,text,view,at,read}));
-  addDemoOnboarding();activitiesInit();viewingInit();apptSeed();referralInit();compInit();vatInit();reqInit();disputeInit();{const tl=tourLS();S.tourOffer=!(tl&&tl.seen)}
+  addDemoOnboarding();activitiesInit();viewingInit();apptSeed();referralInit();compInit();vatInit();reqInit();disputeInit();{S.tourOffer=false}
   if(SUP.kempbake&&SUP.kempbake.trust&&SUP.kempbake.trust.ins)SUP.kempbake.trust.ins.status='checking';
 }
 
@@ -3559,6 +3562,8 @@ window.addEventListener('popstate',e=>{const i=e.state&&typeof e.state.bnav==='n
 {const _r=render,_rm=renderModal;render=function(){_r.apply(this,arguments);navSync()};renderModal=function(){_rm.apply(this,arguments);navSync()}}
 function navStart(){const cur=navSnap();NAV.list=[{k:navKey(cur),snap:cur}];NAV.i=0;try{history.replaceState({bnav:0},'','#'+S.view)}catch(e){}NAV.on=true}
 window.__dbg={S,setView,loadAccount,SUP,ACC,LIVE,SUPDATA,NAV};const hs=(location.hash||'').slice(1);featInit();initPayments();loadAccount('guest');setTimeout(liveStart,0);{const o={};for(const [p,v] of Object.entries(worldDocs()))o[p]=stable(v);LIVE.fixture=o;window.__fixture=o}if(['home','search'].includes(hs))S.view=hs;
+// Direct link for suppliers: /suppliers on the website, or #suppliers anywhere.
+if(hs==='suppliers'||/^\/suppliers\/?$/.test(location.pathname)){S.view='login';S.login={role:'supplier',mode:'signin',note:''}}
 render();
 // History starts with the first tap, so loading and restoring the account doesn't add entries.
 {const go=()=>{if(!NAV.on)navStart();document.removeEventListener('pointerdown',go,true);document.removeEventListener('keydown',go,true)};document.addEventListener('pointerdown',go,true);document.addEventListener('keydown',go,true)}

@@ -48,7 +48,7 @@ async def main():
       print(W,'todo rows', await pg.locator('.todorow').count())
       await st('docs', pg.evaluate("__dbg.S.supTab='docs';__dbg.setView('supplier')"))
       print(W,'doc items', await pg.locator('.docitem').count())
-      await st('renew', pg.click('[data-docedit="ins"]')); await st('file', pg.set_input_files('#df-ins-file','test.png')); await st('submit', pg.click('[data-docsubmit="ins"]'))
+      await st('renew', pg.click('[data-docedit="ins"]')); await st('file', pg.set_input_files('#df-ins-file','pic.png')); await st('submit', pg.click('[data-docsubmit="ins"]'))
       print(W,'ins state', (await pg.locator('.docitem').first.inner_text()).replace('\n',' | ')[:100])
       await st('menu2', pg.click('[data-menu]')); await st('to tony', pg.click('[data-switchacct="tony"]'))
       print(W,'alert after decline', (await pg.locator('.alert').first.inner_text()).replace('\n',' | ')[:220])
